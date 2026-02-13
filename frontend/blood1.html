@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BloodConnect| Donate Blood, Save Lives</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+  --blood-red:#e53935;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Poppins',sans-serif;
+}
+
+body{
+  background:linear-gradient(135deg,#fff,#ffeaea);
+  color:#222;
+  overflow-x:hidden;
+  transition:0.4s;
+}
+
+/* DARK MODE */
+.dark-mode{
+  background:#121212;
+  color:#f5f5f5;
+}
+.dark-mode nav{ background:#1e1e1e; }
+.dark-mode .card,
+.dark-mode .form-card{ background:#1e1e1e; color:white; }
+.dark-mode input,
+.dark-mode select{ background:#2a2a2a; color:white; border:1px solid #444; }
+
+/* NAV */
+nav{
+  background:white;
+  padding:18px 8%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  box-shadow:0 5px 20px rgba(0,0,0,0.05);
+  position:sticky;
+  top:0;
+  z-index:1000;
+}
+
+.logo{
+  font-size:1.6rem;
+  font-weight:800;
+  color:var(--blood-red);
+  cursor:pointer;
+}
+
+.nav-links button{
+  border:none;
+  background:none;
+  margin-left:20px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.section{
+  display:none;
+  padding:60px 8%;
+  animation:fadeIn 0.5s ease;
+}
+.active{ display:block; }
+
+/* WATERMARK */
+.watermark{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:320px;
+  opacity:0.04;
+  z-index:-1;
+}
+
+/* HERO */
+.hero{
+  text-align:center;
+  padding:100px 10%;
+}
+
+.hero h1{
+  font-size:3rem;
+  font-weight:800;
+}
+
+.heartbeat{
+  animation:beat 1s infinite;
+  display:inline-block;
+}
+
+@keyframes beat{
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.15);}
+}
+
+/* COUNTERS */
+.stats{
+  display:flex;
+  justify-content:center;
+  gap:40px;
+  margin-top:60px;
+}
+.stat-box{ text-align:center; }
+.stat-box h2{
+  font-size:2.5rem;
+  color:var(--blood-red);
+}
+
+/* FLOATING DROPS */
+.blood-drop{
+  position:fixed;
+  top:-40px;
+  font-size:24px;
+  animation:fall linear infinite;
+  opacity:0.3;
+}
+@keyframes fall{
+  0%{transform:translateY(-50px);}
+  100%{transform:translateY(110vh);}
+}
+
+/* FORMS */
+.form-card{
+  background:white;
+  padding:35px;
+  border-radius:15px;
+  box-shadow:0 8px 25px rgba(0,0,0,0.08);
+  max-width:550px;
+  margin:auto;
+}
+
+input,select{
+  width:100%;
+  padding:12px;
+  margin-bottom:18px;
+  border-radius:10px;
+  border:1px solid #ccc;
+}
+
+/* BUTTONS */
+.main-btn{
+  padding:14px 30px;
+  border-radius:25px;
+  border:none;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.donor-btn{
+  background:var(--blood-red);
+  color:white;
+}
+
+/* CARDS */
+.results-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:20px;
+}
+
+.card{
+  background:white;
+  padding:20px;
+  border-radius:15px;
+  box-shadow:0 8px 25px rgba(0,0,0,0.08);
+  border-top:4px solid var(--blood-red);
+}
+
+.contact-btn{
+  display:block;
+  margin-top:12px;
+  padding:10px;
+  background:#2e7d32;
+  color:white;
+  text-align:center;
+  border-radius:20px;
+  text-decoration:none;
+}
+
+footer{
+  text-align:center;
+  margin-top:50px;
+  font-size:0.9rem;
+}
+
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+  </style>
+  <!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+</head>
+
+<body>
+
+<div class="watermark">🩸</div>
+
+<nav>
+  <div class="logo" onclick="showSection('home')">🩸 BloodConnect</div>
+  <div class="nav-links">
+    <button onclick="showSection('donor')">Become a Donor</button>
+    <button onclick="showSection('request')">Find Blood</button>
+    <button onclick="showSection('results')">Results</button>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div id="home" class="section active">
+  <div class="hero">
+    <h1 class="heartbeat">🩸 Minutes Matter. <span style="color:#e53935;">Save a Life.</span></h1>
+    <p>Connect donors, hospitals, and blood banks instantly.</p>
+
+    <div class="stats">
+      <div class="stat-box">
+        <h2 class="counter" data-target="1250">0</h2>
+        <p>Registered Donors</p>
+      </div>
+      <div class="stat-box">
+        <h2 class="counter" data-target="342">0</h2>
+        <p>Lives Saved</p>
+      </div>
+      <div class="stat-box">
+        <h2 class="counter" data-target="58">0</h2>
+        <p>Requests Today</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DONOR -->
+<div id="donor" class="section">
+  <button class="back-btn" onclick="showSection('home')">← Back to Home</button>
+  <div class="form-card">
+    <h2>Donor Registration</h2>
+
+    <label>Name</label>
+    <input id="donorName" type="text">
+
+    <label>Age</label>
+    <input id="donorAge" type="number">
+
+    <label>Blood Group</label>
+    <select id="donorBlood">
+      <option>A+</option><option>A-</option>
+      <option>AB+</option><option>AB-</option>
+      <option>B+</option><option>B-</option>
+      <option>O+</option><option>O-</option>
+    </select>
+
+    <label>City</label>
+    <input id="donorCity" type="text">
+
+    <label>Phone</label>
+    <input id="donorPhone" type="text">
+
+    <button class="main-btn donor-btn" 
+            style="width:100%" 
+            onclick="registerDonor()">
+      Register
+    </button>
+  </div>
+</div>
+<!-- REQUEST -->
+<div id="request" class="section">
+  <button class="back-btn" onclick="showSection('home')">← Back to Home</button>
+  <div class="form-card">
+    <h2>Find Blood</h2>
+    <label>Blood Group</label>
+    <select id="requestBlood">
+      <option>A+</option><option>A-</option>
+      <option>AB+</option><option>AB-</option>
+      <option>B+</option><option>B-</option>
+      <option>O+</option><option>O-</option>
+    </select>
+    <label>Location</label>
+    <input id="requestCity" type="text" placeholder="Enter city">
+    <button class="main-btn donor-btn" style="width:100%" onclick="searchDonors()">Search</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="section">
+
+  <h2 class="results-title">Available Matches Near You</h2>
+
+  <div style="text-align:center;margin-bottom:20px;">
+    <button class="main-btn request-btn" onclick="toggleMap()">
+      🗺 DONOR MAP SHOW / HIDE
+    </button>
+  </div>
+
+  <div id="mapContainer" style="display:none;margin-bottom:30px;">
+    <div id="map" style="height:400px;border-radius:15px;"></div>
+  </div>
+
+  <div class="results-grid" id="resultsGrid"></div>
+
+  <footer>©️ 2026 BloodLink | Designed for saving lives ❤️</footer>
+
+</div>
+
+<script>
+
+let map;
+let userLocation;
+const API_BASE = "http://127.0.0.1:8000";
+let donors = [];
+async function registerDonor(){
+
+  const name=document.getElementById("donorName").value;
+  const age=document.getElementById("donorAge").value;
+  const blood=document.getElementById("donorBlood").value;
+  const city=document.getElementById("donorCity").value;
+  const phone=document.getElementById("donorPhone").value;
+
+  if(!name || !age || !blood || !city || !phone){
+    alert("Please fill all fields");
+    return;
+  }
+
+  try{
+    const response = await fetch(`${API_BASE}/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name,
+        phone: phone,
+        blood_group: blood,
+        city: city,
+        address: null,
+        last_donation_date: null,
+        available: true
+      })
+    });
+
+    if(!response.ok){
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || "Failed to register donor");
+    }
+
+    alert("✅ Donor Registered Successfully!");
+    await searchDonors(blood, city);
+
+  }catch(error){
+    alert(`❌ ${error.message}`);
+  }
+}
+function addDonorCard(donor, clearGrid = false){
+
+  const grid=document.getElementById("resultsGrid");
+  if(clearGrid){
+    grid.innerHTML = "";
+  }
+
+  const card=document.createElement("div");
+  card.classList.add("card");
+
+  card.innerHTML=`
+    <h3>${donor.name}</h3>
+    <p>📍 ${donor.city}</p>
+    <p>🩸 ${donor.blood_group || donor.blood}</p>
+    <a href="tel:${donor.phone}" class="contact-btn">Call</a>
+  `;
+
+  grid.appendChild(card);
+
+  // Add marker if map already loaded
+  if(map && donor.lat && donor.lng){
+    L.marker([donor.lat, donor.lng])
+      .addTo(map)
+      .bindPopup(`
+        <strong>${donor.name}</strong><br>
+        Blood: ${donor.blood_group || donor.blood}<br>
+        <a href="tel:${donor.phone}" style="color:red;">Call</a>
+      `);
+  }
+}
+async function searchDonors(defaultBlood, defaultCity){
+  const blood = defaultBlood || document.getElementById("requestBlood").value;
+  const city = defaultCity || document.getElementById("requestCity").value;
+  if(!blood || !city){
+    alert("Please select blood group and enter city");
+    return;
+  }
+
+  try{
+    const response = await fetch(`${API_BASE}/search?blood_group=${encodeURIComponent(blood)}&city=${encodeURIComponent(city)}`);
+    const data = await response.json();
+    const grid = document.getElementById("resultsGrid");
+    grid.innerHTML = "";
+
+    if(!response.ok){
+      throw new Error(data.detail || "Failed to search donors");
+    }
+
+    if(!data.donors || data.donors.length === 0){
+      grid.innerHTML = "<p>No donors found for this search.</p>";
+    }else{
+      donors = data.donors;
+      donors.forEach(donor => addDonorCard(donor));
+    }
+
+    showSection("results");
+  }catch(error){
+    alert(`❌ ${error.message}`);
+  }
+}
+function toggleMap(){
+  const container=document.getElementById("mapContainer");
+  if(container.style.display==="none"){
+    container.style.display="block";
+    setTimeout(initMap,300);
+  } else {
+    container.style.display="none";
+  }
+}
+
+function initMap(){
+
+  if(map) return;
+
+  map=L.map('map').setView([17.0005,81.8040],13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'©️ OpenStreetMap'
+  }).addTo(map);
+
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      userLocation=[pos.coords.latitude,pos.coords.longitude];
+      map.setView(userLocation,13);
+      L.marker(userLocation).addTo(map)
+      .bindPopup("📍 Your Location").openPopup();
+      loadDonors();
+    },loadDonors);
+  } else {
+    loadDonors();
+  }
+}
+
+function loadDonors(){
+  donors.forEach(donor=>{
+    if(!donor.lat || !donor.lng) return;
+    L.marker([donor.lat,donor.lng])
+    .addTo(map)
+    .bindPopup(`
+      <strong>${donor.name}</strong><br>
+      Blood: ${donor.blood_group || donor.blood}<br>
+      <a href="tel:${donor.phone}" style="color:red;">Call</a>
+    `);
+  });
+}
+
+function showSection(id){
+  document.querySelectorAll('.section').forEach(sec=>sec.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+const counters=document.querySelectorAll('.counter');
+counters.forEach(counter=>{
+  const update=()=>{
+    const target=+counter.getAttribute('data-target');
+    const c=+counter.innerText;
+    const inc=target/200;
+    if(c<target){
+      counter.innerText=Math.ceil(c+inc);
+      setTimeout(update,10);
+    }else{
+      counter.innerText=target;
+    }
+  };
+  update();
+});
+for(let i=0;i<8;i++){
+  const drop=document.createElement("div");
+  drop.classList.add("blood-drop");
+  drop.innerText="🩸";
+  drop.style.left=Math.random()*100+"vw";
+  drop.style.animationDuration=(4+Math.random()*4)+"s";
+  document.body.appendChild(drop);
+}
+
+</script>
+</body>
+</html>
